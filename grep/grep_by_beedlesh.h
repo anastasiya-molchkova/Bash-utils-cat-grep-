@@ -3,30 +3,29 @@
 
 #include <stdio.h>
 #include <stdlib.h>       // для динамической памяти
-#include <string.h>       // для копирования строк
-#include <stdbool.h>    
+#include <string.h>       // для строк
+#include <stdbool.h>      // для true/false
 //#include <unistd.h>     // для функции getopt
-#include <getopt.h>   // для функции getopt_long
-#include <regex.h>   //  для регулярных выражений
+#include <getopt.h>       // для функции getopt_long
+#include <regex.h>        // для регулярных выражений
 
 typedef struct
 {
-    bool e;    // с аргументом--шаблоном позволяет обрабатывать несколько шаблонов одновременно
-    char** templates;               // массив шаблонов (для опций е или файлов)
-    int templates_counter;             // счетчик шаблонов, он же длина массива шаблонов
-    bool i;    // не учитывает регистр при поиске
-    bool v;    // ищет строки, где нет заданного шаблона
-    bool c;    // выводит только количество строк с совпадениями
-    bool l;    // выводит только имена файлов с совпадениями
-    bool n;    // предваряет строки с совпадениями номерами строк в файле
-    bool h;    // выводит только строки без предварения их именами файлов
-    bool s;    // не отображает сообщения об ошибках (несуществующие или нечитаемые файлы игнорируются)
-    bool f;    // получает регулярные выражения из файла
-    bool o;    // выводит только совпадающие части совпавшей строки 
+    bool regular_expression;             // с аргументом-шаблоном позволяет обрабатывать несколько шаблонов одновременно
+    bool ignore_case;                    // не учитывает регистр при поиске
+    bool invert_match;                   // ищет строки, где нет заданного шаблона
+    bool count;                          // выводит только количество строк с совпадениями
+    bool list_files;                     // выводит только имена файлов с совпадениями
+    bool print_line_number;              // предваряет строки с совпадениями номерами строк в файле
+    bool suppress_filename_headers;      // выводит только строки без предварения их именами файлов
+    bool suppress_error_messages;        // не отображает сообщения об ошибках (несуществующие или нечитаемые файлы игнорируются)
+    bool file_with_patterns;             // получает регулярные выражения из файла
+    bool only_matching;                  // выводит только совпадающие части совпавшей строки 
 } GrepOptions;
 
-const char letter_options[] = "con:vf:ilesh"; // строка буквенных опций для функции getopt. Двоеточие означает обязательный аргумент (optarg), два двоеточия - опциональный аргумент
-
+// строка буквенных опций для функции getopt. Двоеточие означает обязательный аргумент (optarg), два двоеточия - опциональный аргумент
+const char letter_options[] = "convf:ile:sh";
+ 
 const struct option long_options[] = 
     // {const char *name, int has_arg, int *flag, int val}
 { 
@@ -43,9 +42,23 @@ const struct option long_options[] =
             {NULL, 0, NULL, 0} // последняя запись массива должна содержать нулевые значения, чтобы функция могла однозначно определить конец массива
 };
 
+typedef struct
+{
+    char** templates;               // массив шаблонов (для опций е или файлов)
+    int actual_size;                // счетчик шаблонов, он же длина массива шаблонов
+} PatternsArray;
+ 
+PatternsArray* PatternsArrayInit();
+void PrintPatterns(PatternsArray* data);
+void AddPatternToArray(PatternsArray* data, char* pattern);
+void ClearMemoryForPatternsArray(PatternsArray* data);
+void GetPatternsFromFile(PatternsArray* data, const char* filename);
+
 void ClearOptions(GrepOptions* options);
-int GetOptions(int argc, char **argv, GrepOptions* options, size_t max_string_length);
+int GetOptions(int argc, char **argv, GrepOptions* options, PatternsArray* data);
 void PrintOptions(GrepOptions* options);
-void GrepWork(int argc, char **argv, GrepOptions* options);
+void OptionsPrioritization(GrepOptions* options);
+
+void GrepWork(int argc, char **argv, GrepOptions* options, PatternsArray* data);
 
 #endif
