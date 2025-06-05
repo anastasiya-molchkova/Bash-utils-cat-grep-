@@ -25,10 +25,10 @@ typedef struct
 
 // строка буквенных опций для функции getopt. Двоеточие означает обязательный аргумент (optarg), два двоеточия - опциональный аргумент
 const char letter_options[] = "convf:ile:sh";
- 
-const struct option long_options[] = 
-    // {const char *name, int has_arg, int *flag, int val}
-{ 
+
+const struct option long_options[] =
+// {const char *name, int has_arg, int *flag, int val}
+{
             {"regular_expression", no_argument, NULL, 'e'},
             {"ignore_case", no_argument, NULL, 'i'},
             {"invert_match", no_argument, NULL, 'v'},
@@ -47,18 +47,31 @@ typedef struct
     char** templates;               // массив шаблонов (для опций е или файлов)
     int actual_size;                // счетчик шаблонов, он же длина массива шаблонов
 } PatternsArray;
- 
+
+// РЕАЛИЗАЦИЯ ЛОГИКИ ДИНАМИЧЕСКОГО МАССИВА ШАБЛОНОВ
 PatternsArray* PatternsArrayInit();
 void PrintPatterns(PatternsArray* data);
 void AddPatternToArray(PatternsArray* data, char* pattern);
 void ClearMemoryForPatternsArray(PatternsArray* data);
 void GetPatternsFromFile(PatternsArray* data, const char* filename);
+/*____________________________________________________________________________________________*/
 
+// РАЗБИРАЕМСЯ С ФЛАГАМИ grep:
 void ClearOptions(GrepOptions* options);
-int GetOptions(int argc, char **argv, GrepOptions* options, PatternsArray* data);
+int GetOptions(int argc, char** argv, GrepOptions* options, PatternsArray* data);
 void PrintOptions(GrepOptions* options);
 void OptionsPrioritization(GrepOptions* options);
+/*____________________________________________________________________________________________*/
 
-void GrepWork(int argc, char **argv, GrepOptions* options, PatternsArray* data);
+// РЕАЛИЗАЦИЯ ОСНОВНОГО АЛГОРИТМА grep:
+void GrepWork(int argc, char** argv, GrepOptions* options, PatternsArray* data);
+void PrintFileWithOptions(const char* filename, GrepOptions* options, PatternsArray* patterns_data, bool many_files);
+void PrintHeader(GrepOptions* options, const char* filename, int line_number, bool many_files);
+/*____________________________________________________________________________________________*/
+
+// РЕАЛИЗАЦИЯ ОБРАБОТКИ РЕГУЛЯРНЫХ ВЫРАЖЕНИЙ:
+bool FoundMatches(char* string, PatternsArray* patterns_data, bool ignore_case);
+int ShowOnlyMatches(char* string, PatternsArray* patterns_data, bool ignore_case);
+/*____________________________________________________________________________________________*/
 
 #endif
