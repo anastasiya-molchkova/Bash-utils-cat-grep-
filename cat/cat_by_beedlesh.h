@@ -15,4 +15,15 @@ typedef struct
     bool s;    // сжимает несколько подряд идущих пустых строк до одной
 } Options;
 
+void GetOptions(int argc, char** argv, int* start_file_index, Options* option);
+void ClearOptions(Options* option);
+void FillOptionsForGNU(char* command, Options* option);
+bool FillOptionsByLetters(char* str_opt, Options* option);
+void PrintOptions(Options* option);
+
+void PrintWithOptions(char* filename, const Options* const option);
+void PrintSymbol(char symbol, const Options* const option);
+void NewLineExecution(const Options* const option, int* row_number, FILE* file_to_read, int* position);
+bool IsControlSymbol(const char ch);
+
 #endif
