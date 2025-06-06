@@ -7,7 +7,7 @@ int main(int argc, char** argv)
 
     GetOptions(argc, argv, &opt, patterns);
     OptionsPrioritization(&opt);
-    GrepWork(argc, argv, opt, patterns);
+    GrepWork(argc, argv, &opt, patterns);
 
     ClearMemoryForPatternsArray(patterns);
 
@@ -54,7 +54,6 @@ void ClearMemoryForPatternsArray(PatternsArray* data)
     free(data->templates);
     data->actual_size = 0;
     free(data);
-    printf("\nCleared\n");
 }
 
 void GetPatternsFromFile(PatternsArray* data, const char* filename)
@@ -192,6 +191,7 @@ void OptionsPrioritization(GrepOptions* options)
         options->only_matching = false;
         options->print_line_number = false;
         options->suppress_filename_headers = false;
+        options->count = false;                      // на Mac не так, сначала выводит кол-во файлов
     }
 }
 
@@ -225,7 +225,8 @@ void PrintFileWithOptions(const char* filename, GrepOptions* options, PatternsAr
     int matched_lines_counter = 0;
 
     const int max_size = 1024;
-    char line[max_size] = { 0 };
+    char line[max_size];
+    bool print_header = true;
 
     while (fgets(line, max_size, file_to_print) != NULL)    // цикл по строкам из открытого файла
     {
@@ -236,14 +237,18 @@ void PrintFileWithOptions(const char* filename, GrepOptions* options, PatternsAr
         bool print_line = (line_with_matches && !options->invert_match) || (!line_with_matches && options->invert_match);
         if (print_line)
         {
-            PrintHeader(options, filename, line_number, many_files);
+            if (print_header) 
+                PrintHeader(options, filename, line_number, many_files);
             if (options->only_matching)
             {
-                ShowOnlyMatches(line, patterns_data, options->ignore_case);
+                //ShowOnlyMatches(line, patterns_data, options->ignore_case);
                 print_line = false;
             }
             else if (options->list_files || options->count)
+            {
                 print_line = false;
+                print_header = false;
+            }
             if (print_line)
                 printf("%s", line);
         }
@@ -251,8 +256,8 @@ void PrintFileWithOptions(const char* filename, GrepOptions* options, PatternsAr
 
     if (options->count) // обработка флага c в зависимости от флага v
         printf("%d\n", (options->invert_match) ? (line_number - matched_lines_counter) : matched_lines_counter);
-    else if (line[strlen(line) - 1] != '\n')
-        printf("\n");
+    //else if (line[strlen(line) - 1] != '\n')
+    //    printf("\n");
 
     fclose(file_to_print);
 }
@@ -261,7 +266,7 @@ void PrintFileWithOptions(const char* filename, GrepOptions* options, PatternsAr
 void PrintHeader(GrepOptions* options, const char* filename, int line_number, bool many_files)
 {
     if (options->list_files)
-        printf("%s:", filename); // флаг l отключает флаг n, поэтому на этом всё
+        printf("%s", filename); // флаг l отключает флаг n, поэтому на этом всё
     else
     {
         if (many_files && !options->suppress_filename_headers)
@@ -300,15 +305,17 @@ bool FoundMatches(char* string, PatternsArray* patterns_data, bool ignore_case)
             fprintf(stderr, "Error of regular expression \"%s\" compilation!\n", patterns_data->templates[i]);
     }
 
-    regfree(reg_exp);
+    regfree(&reg_exp);
     return match_found;
 }
 
 // обработка флага -o. Если есть этот флаг, то точно нет флагов l, c, v 
 // ищет в строке все совпадения по всем шаблонам, возвращает количество найденных совпадений
+/*
 int ShowOnlyMatches(char* string, PatternsArray* patterns_data, bool ignore_case)
 {
-    /*
+    return 1;
+    
     int matches_number = 0;
     regex_t reg_exp;              // переменная для хранения скомпилированного регулярного выражения
     regmatch_t matches;           // массив для хранения совпадений (включая всю строку и группы)
@@ -326,7 +333,7 @@ int ShowOnlyMatches(char* string, PatternsArray* patterns_data, bool ignore_case
     }
 
     // Компиляция регулярного выражения
-    /*
+    
     ret = regcomp(&regex, pattern, REG_EXTENDED);
     if (ret) {
         char errbuf[256];
@@ -374,7 +381,43 @@ int ShowOnlyMatches(char* string, PatternsArray* patterns_data, bool ignore_case
 
     regfree(&reg_exp);
     free(matches);
-    */
+   
 
-    return matches_number;
+          for (int i = 0; i < pattern->number; i++) {
+        regex_t regex;
+        regmatch_t match;
+        int compile_flag = flags->i ? REG_ICASE : 0;
+        if (regcomp(&regex, pattern->string[i], compile_flag) == 0) {
+          char *ptr = search_string;
+          while (regexec(&regex, ptr, 1, &match, 0) == 0) {
+            int len = match.rm_eo - match.rm_so;
+            char *matched_part = malloc(len + 1);
+            if (matched_part) {
+              strncpy(matched_part, ptr + match.rm_so, len);
+              matched_part[len] = '\0';
+
+              char prefix[1024] = {0};
+              if (!flags->h && filename->number > 1) {
+                if (flags->n) {
+                  snprintf(prefix, sizeof(prefix), "%s:%d",
+                           filename->string[number], string_counter);
+                } else {
+                  snprintf(prefix, sizeof(prefix), "%s",
+                           filename->string[number]);
+                }
+              } else if (flags->n) {
+                snprintf(prefix, sizeof(prefix), "%d", string_counter);
+              }
+
+              normalize_and_print(matched_part, prefix[0] ? prefix : NULL);
+            }
+            free(matched_part);
+            ptr += match.rm_eo;
+            line_has_match = 1;
+          }
+          regfree(&regex);
+        }
+      }
+    } 
 }
+*/
