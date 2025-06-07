@@ -5,6 +5,7 @@ int main(int argc, char** argv)
     int start_file_index = 1;
     Options opt;
     GetOptions(argc, argv, &start_file_index, &opt);
+    if (opt.n && opt.b) opt.n = false;
     if (start_file_index > 0)
         for (int i = start_file_index; i < argc; i++)
             PrintWithOptions(argv[i], &opt);
@@ -119,7 +120,7 @@ void PrintOptions(Options* option)
 }
 
 // возвращает истину, если переданный символ - управляющий
-bool IsControlSymbol(const char ch)
+bool IsControlSymbol(const int ch)
 {
     const char space = 32;
     if ((ch < space) && !((ch == '\n') || (ch == '\t')))
@@ -133,17 +134,10 @@ void PrintWithOptions(char* filename, const Options* const option)
     FILE* file_to_read = fopen(filename, "r");
     if (file_to_read != NULL)
     {
-        char symbol = fgetc(file_to_read);
-        char next_symbol = fgetc(file_to_read);
-        const char new_line = '\n';
+        const int new_line = '\n';
+        int symbol = new_line;
 
         int row_number = 1;
-        // до печати первого символа печатаем номер строки, если нужно
-        if (option->n || ((option->b) && (symbol != new_line)))
-        {
-            printf("%6d\t", row_number);
-            row_number++;
-        }
 
         while (symbol != EOF)
         {
@@ -155,8 +149,7 @@ void PrintWithOptions(char* filename, const Options* const option)
             }
             else
                 PrintSymbol(symbol, option);
-            symbol = next_symbol;
-            next_symbol = fgetc(file_to_read);
+            symbol = fgetc(file_to_read);
         }
         fclose(file_to_read);
     }
@@ -165,84 +158,85 @@ void PrintWithOptions(char* filename, const Options* const option)
 }
 
 // печатает переданный символ в соответствии с выставленными флагами опций
-void PrintSymbol(char symbol, const Options* const option)
+void PrintSymbol(const int symbol, const Options* const option)
 {
-    const char tab = '\t';
-    const char del = 127;
-    const char max_nonprnt = 159;
-    const char shift_control = 64;
-    const char last_ascii_symbol = 255;
+    const int tab = '\t';
+    const int del = 127;
+    const int max_nonprnt = 159;
+    const int shift_control = 64;
+    const int last_ascii_symbol = 255;
 
     if ((symbol == tab) && (option->T))
     {
         printf("^I");
         return;
     }
-    char modified_symbol = symbol;
-    if (option->v)
+    else 
     {
-        if (IsControlSymbol(symbol))
+        int modified_symbol = symbol;
+        if (option->v)
         {
-            printf("^");
-            modified_symbol += shift_control;
+            if (IsControlSymbol(symbol))
+            {
+                printf("^");
+                modified_symbol += shift_control;
+            }
+            else if (symbol == del) 
+                printf("^?");
+            else if ((symbol > del) && (symbol <= max_nonprnt))
+            {
+                printf("M-^");
+                modified_symbol -= shift_control;
+            }
+            else if ((symbol > max_nonprnt) && (symbol < last_ascii_symbol))
+            {
+                printf("M-");
+                modified_symbol -= (2*shift_control);
+            }
+            else if (symbol >= last_ascii_symbol)
+            {
+                printf("M-^");
+                modified_symbol = '?';
+            }
         }
-        else if ((symbol >= del) && (symbol <= max_nonprnt))
-        {
-            printf("M-^");
-            modified_symbol -= shift_control;
-        }
-        else if ((symbol > max_nonprnt) && (symbol < last_ascii_symbol))
-        {
-            printf("M-");
-            modified_symbol -= (2*shift_control);
-        }
-        else if (symbol == last_ascii_symbol)
-        {
-            printf("M-^");
-            modified_symbol = '?';
-        }
+        putc(modified_symbol, stdout);
     }
-    putc(modified_symbol, stdout);
 }
 
 // символ для печати - '\n', функция учитывает все опции для печати и правильно печатает все идущие за ним пустые строки
 void NewLineExecution(const Options* const option, int* row_number, FILE* file_to_read, int* position)
 {
     const char new_line = '\n';
-
-    // печатаем символ конца строки, если нужно
-    if (option->E)
-        putc('$', stdout);
-    putc(new_line, stdout);
-
+    int symbol = new_line;
     fseek(file_to_read, *position, SEEK_SET);
-    char next_symbol = fgetc(file_to_read);
+    int next_symbol = fgetc(file_to_read);
+    int printed_new_rows = 0;
+    int max_new_lines = 2;
 
-    // печатаем номер строки, если нужно
-    if (option->n || ((option->b) && (next_symbol != new_line)))
+    do
     {
-        printf("%6d\t", *row_number);
-        (*row_number)++;
-    }
-
-    if (next_symbol == new_line)
-    {
-        do
+        bool do_not_suppress_empty_lines = (!option->s || (option->s && (printed_new_rows < max_new_lines)));
+        bool shoud_print_empty_row = (do_not_suppress_empty_lines && (*position > 0));
+        if (shoud_print_empty_row)
         {
-            if (option->E)
-            {
-                if (option->n)
-                {
-                    printf("$\n%6d\t", *row_number);
-                    (*row_number)++;
-                }
-                if (option->b)
-                    printf("      \t$\n");
-                if (!(option->n) && !(option->b))
-                    printf("$\n");
-            }
-            next_symbol = fgetc(file_to_read);
-        } while ((next_symbol == new_line) && !(option->s));
-        *position = ftell(file_to_read);
-    }
+            if (option->E) 
+                putc('$', stdout);
+            putc(new_line, stdout);
+            ++printed_new_rows;
+        }
+        
+        bool print_row_number = ((option->n || (option->b && (next_symbol != new_line))) && (!option->s || (option->s && (printed_new_rows <= max_new_lines))));
+        if (print_row_number)
+        {
+            printf("%6d\t", *row_number);
+            (*row_number)++;
+        }
+        else if (option->b && (next_symbol == new_line) && do_not_suppress_empty_lines)
+            printf("      \t");
+
+        symbol = next_symbol;
+        next_symbol = fgetc(file_to_read);
+    } while (symbol == new_line);
+
+    *position = ftell(file_to_read) - 2;
 }

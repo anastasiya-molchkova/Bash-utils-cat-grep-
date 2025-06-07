@@ -22,8 +22,8 @@ bool FillOptionsByLetters(char* str_opt, Options* option);
 void PrintOptions(Options* option);
 
 void PrintWithOptions(char* filename, const Options* const option);
-void PrintSymbol(char symbol, const Options* const option);
+void PrintSymbol(const int symbol, const Options* const option);
 void NewLineExecution(const Options* const option, int* row_number, FILE* file_to_read, int* position);
-bool IsControlSymbol(const char ch);
+bool IsControlSymbol(const int ch);
 
 #endif

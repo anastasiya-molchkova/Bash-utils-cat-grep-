@@ -241,7 +241,7 @@ void PrintFileWithOptions(const char* filename, GrepOptions* options, PatternsAr
                 PrintHeader(options, filename, line_number, many_files);
             if (options->only_matching)
             {
-                //ShowOnlyMatches(line, patterns_data, options->ignore_case);
+                ShowOnlyMatches(line, patterns_data, options->ignore_case);
                 print_line = false;
             }
             else if (options->list_files || options->count)
@@ -253,11 +253,10 @@ void PrintFileWithOptions(const char* filename, GrepOptions* options, PatternsAr
                 printf("%s", line);
         }
     }
-
     if (options->count) // обработка флага c в зависимости от флага v
         printf("%d\n", (options->invert_match) ? (line_number - matched_lines_counter) : matched_lines_counter);
-    //else if (line[strlen(line) - 1] != '\n')
-    //    printf("\n");
+    else if (line[strlen(line) - 1] != '\n')
+        printf("\n");
 
     fclose(file_to_print);
 }
@@ -309,115 +308,43 @@ bool FoundMatches(char* string, PatternsArray* patterns_data, bool ignore_case)
     return match_found;
 }
 
-// обработка флага -o. Если есть этот флаг, то точно нет флагов l, c, v 
-// ищет в строке все совпадения по всем шаблонам, возвращает количество найденных совпадений
-/*
-int ShowOnlyMatches(char* string, PatternsArray* patterns_data, bool ignore_case)
+// обработка флага -o. Если есть этот флаг, то точно нет флагов l, c, v. Ищет в строке все совпадения по всем шаблонам
+void ShowOnlyMatches(char* string, PatternsArray* patterns_data, bool ignore_case)
 {
-    return 1;
-    
-    int matches_number = 0;
-    regex_t reg_exp;              // переменная для хранения скомпилированного регулярного выражения
-    regmatch_t matches;           // массив для хранения совпадений (включая всю строку и группы)
+    // создаем из всех полученных шаблонов один большой:
+    int mega_pattern_len = 0;
+    for (int i = 0; i < patterns_data->actual_size; i++)
+        mega_pattern_len += strlen(patterns_data->templates[i]);
+    mega_pattern_len += patterns_data->actual_size;
+    char mega_pattern[mega_pattern_len - 1];
+    mega_pattern[0] = 0;
     for (int i = 0; i < patterns_data->actual_size; i++)
     {
-        int reg_comp_res = regcomp(&reg_exp, patterns_data->templates[i], ignore_case ? REG_ICASE : 0);
-        if (reg_comp_res == 0)                  // совпадение найдено
+        if (i) strcat(mega_pattern, "|");
+        strcat(mega_pattern, patterns_data->templates[i]);
+    }
+
+    // превращаем шаблон в скомпилированное регулярное выражение:
+    regex_t reg_exp;              // переменная для хранения скомпилированного регулярного выражения
+    regmatch_t matches;           // массив для хранения совпадений (включая всю строку и группы)
+    int comp_flags = REG_EXTENDED | (ignore_case ? REG_ICASE : 0);
+    int reg_comp_res = regcomp(&reg_exp, mega_pattern, comp_flags);
+    if (reg_comp_res == 0)                  // успешно скомпилировалось в настоящее регулярное выражение
+    {
+        // ищем очередное совпадение:
+        int reg_exec_res = regexec(&reg_exp, string, 1, &matches, 0);
+        while (reg_exec_res == 0)              // нашлось совпадение
         {
+            int match_len = matches.rm_eo - matches.rm_so;
+            printf("%.*s\n", match_len, string + matches.rm_so);      // такая конструкция печатает заданное количество символов начиная с заданной позиции в строке
+            string += matches.rm_eo;
+            reg_exec_res = regexec(&reg_exp, string, 1, &matches, 0);
         }
-        else if (fail_regex_com == REG_NOMATCH) // совпадение не найдено
-            ;                                   // пропускаем, едем дальше
-        else                                    // ошибка
-            fprintf(stderr, "Error of execution of regular expression \"%s\" compilation!\n", patterns_data->templates[i]);
-
     }
-
-    // Компиляция регулярного выражения
+    else if (reg_comp_res == REG_NOMATCH) // нет совпадений с этим шаблоном
+        ;
+    else                                    // ошибка компиляции
+        fprintf(stderr, "Error of regular expression \"%s\" compilation!\n", mega_pattern);
     
-    ret = regcomp(&regex, pattern, REG_EXTENDED);
-    if (ret) {
-        char errbuf[256];
-        regerror(ret, &regex, errbuf, sizeof(errbuf));
-        printf("Ошибка компиляции regex: %s\n", errbuf);
-        return 1;
-    }
-
-    size_t match_count = 10; // начальный размер массива
-    regmatch_t* pmatch = malloc(match_count * sizeof(regmatch_t));
-    if (!pmatch) {
-        perror("malloc");
-        regfree(&regex);
-        return 1;
-    }
-
-    const char* p = string;
-    while (1) {
-        ret = regexec(&regex, p, match_count, pmatch, 0);
-        if (ret == REG_NOMATCH) {
-            break; // больше совпадений нет
-        }
-        else if (ret != 0) {
-            char errbuf[256];
-            regerror(ret, &regex, errbuf, sizeof(errbuf));
-            printf("Ошибка regexec: %s\n", errbuf);
-            break;
-        }
-
-        // Обработка совпадения
-        for (size_t i = 0; i < match_count; i++) {
-            if (pmatch[i].rm_so == -1)
-                continue; // группа не захвачена
-            printf("Найдено совпадение: '%.*s'\n",
-                (int)(pmatch[i].rm_eo - pmatch[i].rm_so),
-                p + pmatch[i].rm_so);
-        }
-
-        // Продолжаем поиск после текущего совпадения
-        p += pmatch[0].rm_eo;
-
-        // Если нужно искать все вхождения — можно увеличить массив при необходимости
-        // или ограничиться текущим размером.
-    }
-
     regfree(&reg_exp);
-    free(matches);
-   
-
-          for (int i = 0; i < pattern->number; i++) {
-        regex_t regex;
-        regmatch_t match;
-        int compile_flag = flags->i ? REG_ICASE : 0;
-        if (regcomp(&regex, pattern->string[i], compile_flag) == 0) {
-          char *ptr = search_string;
-          while (regexec(&regex, ptr, 1, &match, 0) == 0) {
-            int len = match.rm_eo - match.rm_so;
-            char *matched_part = malloc(len + 1);
-            if (matched_part) {
-              strncpy(matched_part, ptr + match.rm_so, len);
-              matched_part[len] = '\0';
-
-              char prefix[1024] = {0};
-              if (!flags->h && filename->number > 1) {
-                if (flags->n) {
-                  snprintf(prefix, sizeof(prefix), "%s:%d",
-                           filename->string[number], string_counter);
-                } else {
-                  snprintf(prefix, sizeof(prefix), "%s",
-                           filename->string[number]);
-                }
-              } else if (flags->n) {
-                snprintf(prefix, sizeof(prefix), "%d", string_counter);
-              }
-
-              normalize_and_print(matched_part, prefix[0] ? prefix : NULL);
-            }
-            free(matched_part);
-            ptr += match.rm_eo;
-            line_has_match = 1;
-          }
-          regfree(&regex);
-        }
-      }
-    } 
 }
-*/

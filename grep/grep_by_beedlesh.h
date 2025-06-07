@@ -71,7 +71,7 @@ void PrintHeader(GrepOptions* options, const char* filename, int line_number, bo
 
 // РЕАЛИЗАЦИЯ ОБРАБОТКИ РЕГУЛЯРНЫХ ВЫРАЖЕНИЙ:
 bool FoundMatches(char* string, PatternsArray* patterns_data, bool ignore_case);
-int ShowOnlyMatches(char* string, PatternsArray* patterns_data, bool ignore_case);
+void ShowOnlyMatches(char* string, PatternsArray* patterns_data, bool ignore_case);
 /*____________________________________________________________________________________________*/
 
 #endif
