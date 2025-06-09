@@ -210,7 +210,7 @@ void NewLineExecution(const Options* const option, int* row_number, FILE* file_t
     int symbol = fgetc(file_to_read);
     int printed_empty_rows = 0;
     bool should_print_next_line = (*position) || (symbol == new_line);
-    //bool end_printed = false;
+    int end_printed = 0;
 
     do
     {
@@ -219,11 +219,17 @@ void NewLineExecution(const Options* const option, int* row_number, FILE* file_t
                 should_print_next_line = false;
         //printf("should_print_next_line = %s\n", (should_print_next_line)? "true" : "false");
 
-        if (option->E && should_print_next_line)
+        if (option->E && should_print_next_line && (!option->s || (end_printed < 2)))
         {
             if (!(*position) && option->b)
+            {
                 printf("      \t");
+                //shift_printed = true;
+                //printf("shift_printed = %s\tprinted_empty_rows = %d", (shift_printed)? "true" : "false", printed_empty_rows);
+            }
             putc('$', stdout);
+            ++end_printed;
+            //printf("shift_printed = %s\tprinted_empty_rows = %d", (shift_printed)? "true" : "false", printed_empty_rows);
         }
 
         if (should_print_next_line && (*position))
@@ -233,7 +239,7 @@ void NewLineExecution(const Options* const option, int* row_number, FILE* file_t
         }
 
         bool print_row_number = (option->n || (option->b && (symbol != new_line)));
-        bool print_shift = (option->b && (symbol == new_line)) && (*position);
+        bool print_shift = (option->b && option->E && (symbol == new_line)) && (*position) && (!option->s || (printed_empty_rows == 0));
         //printf("print_row_number = %s     print_shift = %s\n", (print_row_number)? "true" : "false", (print_shift)? "true" : "false");
         if (print_row_number)
             {
@@ -241,8 +247,10 @@ void NewLineExecution(const Options* const option, int* row_number, FILE* file_t
                 (*row_number)++;
             }
         else if (print_shift)
-                printf("      \t");
-
+        {
+            printf("      \t");
+            //shift_printed = true;
+        }
         symbol = fgetc(file_to_read);
         (*position)++;
     } while (symbol == new_line);

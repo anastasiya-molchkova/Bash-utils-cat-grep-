@@ -1,11 +1,11 @@
 #!/bin/bash
 
-FILE1 = "test_files/f1.txt"
-FILE2 = "test_files/f2.txt"
-FILE3 = "test_files/f3.txt"
+FILE1="test_files/f1.txt"
+FILE2="test_files/f2.txt"
+FILE3="test_files/f3.txt"
 
-CAT_RES = "cat_result.tst"
-MY_RES = "my_result.tst"
+CAT_RES="cat_result.tst"
+MY_RES="my_result.tst"
 
 CLEAR="rm -rf *.tst"
 
