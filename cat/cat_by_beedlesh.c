@@ -8,7 +8,8 @@ int main(int argc, char** argv)
     if (opt.n && opt.b) opt.n = false;
     if (start_file_index > 0)
         for (int i = start_file_index; i < argc; i++)
-            PrintWithOptions(argv[i], &opt);
+            if (argv[i][0] != '-')   // файл
+                PrintWithOptions(argv[i], &opt);
     return 0;
 }
 
@@ -99,11 +100,6 @@ void GetOptions(int argc, char** argv, int* start_file_index, Options* option)
                 *start_file_index = -1;
                 return;
             }
-        if (argv[i][0] != '-')
-        {
-            *start_file_index = i;
-            break;
-        }
     }
 }
 

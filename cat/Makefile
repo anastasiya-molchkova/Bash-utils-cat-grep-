@@ -1,6 +1,6 @@
 CFLAGS = -Wall -Wextra -Werror
-SOURCES = cat_by_beedlesh.h cat_by_beedlesh.c
-OBJECTS = $(SOURCES: .c = .o)
+SOURCES = cat_by_beedlesh.c
+OBJECTS = $(SOURCES:.c=.o)
 TARGET = s21_cat
 
 all: s21_cat
