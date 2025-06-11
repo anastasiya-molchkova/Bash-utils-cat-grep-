@@ -25,3 +25,6 @@ clang:
 cpptest:
 	cppcheck --enable=all --suppress=missingIncludeSystem *.h
 	cppcheck --enable=all --suppress=missingIncludeSystem *.c
+
+test: rebuild
+	bash cat_tests.sh

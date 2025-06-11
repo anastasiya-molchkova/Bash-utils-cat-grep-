@@ -131,26 +131,52 @@ void PrintWithOptions(char* filename, const Options* const option)
     if (file_to_read != NULL)
     {
         const int new_line = '\n';
-        int symbol = new_line;
-
+        int prvs_symbol = new_line;
+        int symbol = 0;
         int row_number = 1;
+        int miss_empty_rows = 0;
 
-        while (symbol != EOF)
+        while ((symbol = fgetc(file_to_read)) != EOF)
         {
-            if (symbol == new_line)
+            // Обработка флага -s (пропуск подряд идущих пустых строк)
+            if (option->s && prvs_symbol == new_line && symbol == new_line) 
             {
-                int cur_position = ftell(file_to_read);
-                NewLineExecution(option, &row_number, file_to_read, &cur_position);
-                fseek(file_to_read, cur_position, SEEK_SET);  // SEEK_SET - начало файла
-            }
+                if (miss_empty_rows) 
+                    continue;
+                miss_empty_rows = 1;
+            } 
             else
-                PrintSymbol(symbol, option);
-            symbol = fgetc(file_to_read);
+                miss_empty_rows = 0;
+            
+            FlagsEbnExecution(option, &row_number, prvs_symbol, symbol);
+            PrintSymbol(symbol, option);
+            prvs_symbol = symbol;
         }
+
         fclose(file_to_read);
     }
     else
         printf("No such file %s\n", filename);
+}
+
+// обработка флагов нумерации (-b -n) и конца строки (-E)
+void FlagsEbnExecution(const Options* const option, int* row_number, int prvs_symbol, int cur_symbol)
+{
+    const int new_line = '\n';
+    const char shift[] = "      \t";
+
+    // обработка флагов -b -n (нумерация)
+    if (prvs_symbol == new_line)
+    {
+        if (option->n || (option->b && cur_symbol != new_line))
+            printf("%6d\t", (*row_number)++);
+        else if (option->b)
+            printf("%s", (option->E) ? shift : "");
+    }
+            
+    // Обработка флага -E
+    if (option->E && cur_symbol == new_line)
+        putc('$', stdout);
 }
 
 // печатает переданный символ в соответствии с выставленными флагами опций
@@ -200,60 +226,4 @@ void PrintSymbol(const int symbol, const Options* const option)
         }
         putc(modified_symbol, stdout);
     }
-}
-
-// символ для печати - '\n', функция учитывает все опции для печати и правильно печатает все идущие за ним пустые строки
-void NewLineExecution(const Options* const option, int* row_number, FILE* file_to_read, int* position)
-{
-    const char new_line = '\n';
-    fseek(file_to_read, *position, SEEK_SET);
-    int symbol = fgetc(file_to_read);
-    int printed_empty_rows = 0;
-    bool should_print_next_line = (*position) || (symbol == new_line);
-    int end_printed = 0;
-
-    do
-    {
-        //printf("\n*position = %d     symbol = %d     printed_empty_rows = %d     should_print_next_line = %s\n", *position, symbol, printed_empty_rows, (should_print_next_line)? "true" : "false");
-        if (option->s && (printed_empty_rows > 0)) 
-                should_print_next_line = false;
-        //printf("should_print_next_line = %s\n", (should_print_next_line)? "true" : "false");
-
-        if (option->E && should_print_next_line && (!option->s || (end_printed < 2)))
-        {
-            if (!(*position) && option->b)
-            {
-                printf("      \t");
-                //shift_printed = true;
-                //printf("shift_printed = %s\tprinted_empty_rows = %d", (shift_printed)? "true" : "false", printed_empty_rows);
-            }
-            putc('$', stdout);
-            ++end_printed;
-            //printf("shift_printed = %s\tprinted_empty_rows = %d", (shift_printed)? "true" : "false", printed_empty_rows);
-        }
-
-        if (should_print_next_line && (*position))
-        {
-            putc(new_line, stdout);
-            ++printed_empty_rows;
-        }
-
-        bool print_row_number = (option->n || (option->b && (symbol != new_line)));
-        bool print_shift = (option->b && option->E && (symbol == new_line)) && (*position) && (!option->s || (printed_empty_rows == 0));
-        //printf("print_row_number = %s     print_shift = %s\n", (print_row_number)? "true" : "false", (print_shift)? "true" : "false");
-        if (print_row_number)
-            {
-                printf("%6d\t", *row_number);
-                (*row_number)++;
-            }
-        else if (print_shift)
-        {
-            printf("      \t");
-            //shift_printed = true;
-        }
-        symbol = fgetc(file_to_read);
-        (*position)++;
-    } while (symbol == new_line);
-
-    *position = ftell(file_to_read) - 2;
 }

@@ -23,7 +23,7 @@ void PrintOptions(Options* option);
 
 void PrintWithOptions(char* filename, const Options* const option);
 void PrintSymbol(const int symbol, const Options* const option);
-void NewLineExecution(const Options* const option, int* row_number, FILE* file_to_read, int* position);
+void FlagsEbnExecution(const Options* const option, int* row_number, int prvs_symbol, int cur_symbol);
 bool IsControlSymbol(const int ch);
 
 #endif
