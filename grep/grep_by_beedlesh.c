@@ -5,9 +5,12 @@ int main(int argc, char** argv)
     GrepOptions opt;                               // массив длинных опций для функции getopt_long
     PatternsArray* patterns = PatternsArrayInit();
 
-    GetOptions(argc, argv, &opt, patterns);
-    OptionsPrioritization(&opt);
-    GrepWork(argc, argv, &opt, patterns);
+    if (argc > 1)
+    {
+        GetOptions(argc, argv, &opt, patterns);
+        OptionsPrioritization(&opt);
+        GrepWork(argc, argv, &opt, patterns);
+    }
 
     ClearMemoryForPatternsArray(patterns);
 
@@ -237,7 +240,7 @@ void PrintFileWithOptions(const char* filename, GrepOptions* options, PatternsAr
         bool print_line = (line_with_matches && !options->invert_match) || (!line_with_matches && options->invert_match);
         if (print_line)
         {
-            if (print_header) 
+            if (print_header) //  по умолчанию true, то есть может напечатать его, даже если не нужно (при -l -c)
                 PrintHeader(options, filename, line_number, many_files);
             if (options->only_matching)
             {
@@ -256,7 +259,7 @@ void PrintFileWithOptions(const char* filename, GrepOptions* options, PatternsAr
     if (options->count) // обработка флага c в зависимости от флага v
         printf("%d\n", (options->invert_match) ? (line_number - matched_lines_counter) : matched_lines_counter);
     else if (line[strlen(line) - 1] != '\n')
-        printf("\n");
+        putc('\n', stdout);
 
     fclose(file_to_print);
 }
