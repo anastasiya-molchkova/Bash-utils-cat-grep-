@@ -119,15 +119,15 @@ void PrintWithOptions(char* filename, const Options* const option) {
     int prvs_symbol = new_line;
     int symbol = 0;
     int row_number = 1;
-    int miss_empty_rows = 0;
+    bool miss_empty_rows = false;
 
     while ((symbol = fgetc(file_to_read)) != EOF) {
       // Обработка флага -s (пропуск подряд идущих пустых строк)
       if (option->s && prvs_symbol == new_line && symbol == new_line) {
         if (miss_empty_rows) continue;
-        miss_empty_rows = 1;
+        miss_empty_rows = true;
       } else
-        miss_empty_rows = 0;
+        miss_empty_rows = false;
 
       FlagsEbnExecution(option, &row_number, prvs_symbol, symbol);
       PrintSymbol(symbol, option);
