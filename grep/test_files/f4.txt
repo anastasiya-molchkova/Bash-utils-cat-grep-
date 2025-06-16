@@ -1,0 +1,13 @@
+General Rules
+Along the way, you may feel a sense of uncertainty and a severe lack of information: that's OK. Remember, the information in the repository and on Google is always with you. So are your peers and Rocket.Chat. Communicate. Search. Use common sense. Don't be afraid to make mistakes.
+Pay attention to sources of information. Check. Think. Analyse. Compare.
+Look at the text of each assignment. Read it several times.
+Read the examples carefully. There may be something in them that is not explicitly stated in the task itself.
+You may find inconsistencies where something new in the terms of the task or examples conflicts with something you already know. If you come across such an inconsistency, try to work it out. If not, write it down as an open question and find out as you work. Do not leave open questions unanswered.
+If a task seems confusing or impossible, it only seems that way. Try to break it down. It is likely that some parts will become clear.
+There will be several tasks. Those marked with an asterisk (*) are for the more meticulous students. These tasks are more difficult and are not compulsory. But doing them will give you extra experience and knowledge.
+Don't try to fool the system or the people around you. You will fool yourself first.
+Got a question? Ask your neighbour to the right. If that doesn't help, ask your neighbour on the left.
+When you use help, you should always understand why and how. Otherwise the help is useless.
+Always push only to the develop branch! The master branch will be ignored. Work in the src directory.
+There should be no files in your directory other than those specified in the tasks.

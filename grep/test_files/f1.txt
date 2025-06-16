@@ -1,0 +1,8 @@
+Hello my dear friend
+The next line will be empty
+
+The next line will be with TAB
+	here it is! Wow!
+		
+There was a line with 2 Tabs
+This is the finish line, 8 at all. 
