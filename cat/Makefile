@@ -22,7 +22,7 @@ clang:
 	clang-format -i *.c *.h
 	rm ./.clang-format
 
-cpptest:
+cppcheck:
 	cppcheck --enable=all --suppress=missingIncludeSystem *.h
 	cppcheck --enable=all --suppress=missingIncludeSystem *.c
 
